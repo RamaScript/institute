@@ -431,7 +431,7 @@ function buildAbout() {
     </div>`).join('');
 
     return `
-    <section id="about" style="position:relative;z-index:1;background:rgba(255,255,255,0.015);border-top:1px solid rgba(255,255,255,0.05);border-bottom:1px solid rgba(255,255,255,0.05);">
+    <section id="about" class="lp-band-alt">
         <div class="lp-section" style="max-width:1200px;margin:0 auto;">
             <div class="lp-section-header">
                 <span class="lp-section-eyebrow">About</span>
@@ -519,7 +519,7 @@ function buildTestimonials() {
 /* ─── Contact ────────────────────────────────────────────── */
 function buildContact() {
     return `
-    <section id="contact" style="position:relative;z-index:1;background:rgba(255,255,255,0.015);border-top:1px solid rgba(255,255,255,0.05);">
+    <section id="contact" class="lp-band-alt--top">
         <div class="lp-section" style="max-width:1200px;margin:0 auto;">
             <div class="lp-section-header">
                 <span class="lp-section-eyebrow">Contact</span>
@@ -610,9 +610,9 @@ function buildFooter() {
                 <a href="#contact">Contact</a>
             </div>
             <div class="lp-footer-social">
-                <a href="#" aria-label="Twitter">Twitter</a>
-                <a href="#" aria-label="GitHub">GitHub</a>
-                <a href="#" aria-label="LinkedIn">LinkedIn</a>
+                <a href="https://x.com/RamaScript" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)">X</a>
+                <a href="https://github.com/RamaScript" target="_blank" rel="noopener noreferrer" aria-label="GitHub">GitHub</a>
+                <a href="https://www.linkedin.com/in/ramanand-kumar/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">LinkedIn</a>
             </div>
         </div>
     </footer>`;
