@@ -194,6 +194,12 @@ body {
     min-height: 100vh;
 }
 
+.syllabus-view {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+}
+
 .sidebar {
     width: var(--sidebar-width);
     background: var(--color-sidebar);
@@ -568,6 +574,8 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .top-bar {
@@ -587,6 +595,7 @@ body {
     max-width: 800px;
     margin: 0 auto;
     width: 100%;
+    min-width: 0;
 }
 
 .menu-toggle {

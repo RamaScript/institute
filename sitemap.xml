@@ -67,6 +67,11 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://institute.ramascript.com/web-dev/express/tutorial/express-todo-mysql</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://institute.ramascript.com/web-dev/postgresql</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>

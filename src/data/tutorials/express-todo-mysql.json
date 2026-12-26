@@ -1,0 +1,429 @@
+{
+  "tutorialId": "express-todo-mysql",
+  "courseId": "express",
+  "categoryId": "web-dev",
+  "title": "Build a Full-Stack Todo App",
+  "subtitle": "Connect a starter HTML/CSS/JS frontend to an Express.js REST API and MySQL — short, practical, and explaining the 'why' behind every piece.",
+  "difficulty": "beginner",
+  "estimatedTime": "90 min",
+  "stack": ["HTML", "CSS", "JavaScript", "Express.js", "MySQL"],
+  "prerequisites": [
+    "Basic HTML, CSS & JavaScript (fetch, async/await)",
+    "Express.js Chapters 1–3 (routing, middleware, REST basics)",
+    "Node.js (v18+) and MySQL (v8+) installed locally"
+  ],
+  "learningOutcomes": [
+    "Understand why each package, middleware, and SQL keyword exists",
+    "Connect Express.js to MySQL with a reusable connection pool",
+    "Write safe parameterized SQL queries (? placeholders)",
+    "Structure a clean backend (config, routes, controllers, middleware)",
+    "Call your API from HTML/CSS/JS with fetch() and handle CORS properly"
+  ],
+  "starter": {
+    "zipPath": "src/starters/express-todo-mysql.zip",
+    "zipName": "express-todo-mysql.zip",
+    "description": "Download the starter frontend (HTML, CSS, and JS with 4 TODO fetch stubs). You will build backend/ beside it and connect the two.",
+    "tree": [
+      "express-todo-mysql/",
+      "├── frontend/",
+      "│   ├── index.html   # Todo UI markup (ready)",
+      "│   ├── style.css    # Dark UI theme (ready)",
+      "│   └── app.js       # DOM logic ready + 4 TODO fetch() stubs",
+      "└── README.md        # Setup guide & API contract"
+    ],
+    "finalTree": [
+      "express-todo-mysql/",
+      "├── frontend/                  # Starter code you downloaded",
+      "│   ├── index.html",
+      "│   ├── style.css",
+      "│   └── app.js                 # Updated in Step 8",
+      "└── backend/                   # Built in Steps 2–7",
+      "    ├── config/db.js           # MySQL connection pool",
+      "    ├── controllers/todoController.js",
+      "    ├── middleware/errorHandler.js",
+      "    ├── routes/todoRoutes.js",
+      "    ├── .env                   # DB credentials (never commit)",
+      "    ├── package.json",
+      "    └── server.js              # Express entry point"
+    ]
+  },
+  "databaseSchema": {
+    "engine": "MySQL 8+",
+    "database": "todo_app",
+    "table": "todos",
+    "sql": "CREATE DATABASE IF NOT EXISTS todo_app;\nUSE todo_app;\n\nCREATE TABLE IF NOT EXISTS todos (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  title VARCHAR(255) NOT NULL,\n  completed BOOLEAN NOT NULL DEFAULT FALSE,\n  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\n);"
+  },
+  "apiEndpoints": [
+    {
+      "method": "GET",
+      "path": "/api/todos",
+      "body": "—",
+      "success": "200 OK · { success: true, data: [...] }",
+      "description": "Return all todos, newest first."
+    },
+    {
+      "method": "POST",
+      "path": "/api/todos",
+      "body": "{ \"title\": \"Learn MySQL\" }",
+      "success": "201 Created · { success: true, data: { ... } }",
+      "description": "Validate and insert a new todo."
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/todos/:id",
+      "body": "{ \"completed\": true } or { \"title\": \"...\" }",
+      "success": "200 OK · { success: true, data: { ... } }",
+      "description": "Partially update a todo by id."
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/todos/:id",
+      "body": "—",
+      "success": "200 OK · { success: true, message: \"Todo deleted\" }",
+      "description": "Delete a todo by id."
+    }
+  ],
+  "steps": [
+    {
+      "stepId": 1,
+      "title": "Download & Inspect the Starter Code",
+      "goal": "See how the frontend expects data before writing a single line of backend code.",
+      "explanation": [
+        "Always read the frontend contract first. Unzip `express-todo-mysql.zip` — the UI, filters, and counter already work; only 4 async `fetch()` stubs in `frontend/app.js` wait for your API."
+      ],
+      "blocks": [
+        {
+          "kind": "file",
+          "label": "Starter stub preview",
+          "filePath": "frontend/app.js",
+          "language": "js",
+          "code": "const API_URL = \"http://localhost:3000/api/todos\";\n\n// Each todo object from our API will look like:\n// { id: 1, title: \"Learn Express\", completed: false, createdAt: \"...\" }\n\n// TODO 1: loadTodos()   -> GET    /api/todos\n// TODO 2: createTodo()  -> POST   /api/todos\n// TODO 3: toggleTodo()  -> PATCH  /api/todos/:id\n// TODO 4: deleteTodo()  -> DELETE /api/todos/:id",
+          "breakdown": [
+            { "term": "API_URL", "why": "One constant at the top so when you deploy later, you change the URL in just one place." },
+            { "term": "{ id, title, completed, createdAt }", "why": "The exact JSON shape frontend and backend agree on — no guesswork." },
+            { "term": "4 TODO stubs", "why": "Each UI action maps 1-to-1 to a REST verb: read (`GET`), create (`POST`), update (`PATCH`), delete (`DELETE`)." }
+          ]
+        },
+        {
+          "kind": "command",
+          "label": "Serve frontend locally (or use VS Code Live Server)",
+          "filePath": "Terminal (inside express-todo-mysql/frontend)",
+          "language": "bash",
+          "code": "cd express-todo-mysql/frontend\npython3 -m http.server 5500\n# Open http://localhost:5500",
+          "breakdown": [
+            { "term": "http.server 5500", "why": "Serves files over `http://` instead of `file://` so `fetch()` and CORS behave like a real web app." }
+          ]
+        }
+      ],
+      "checkpoint": "Open `http://localhost:5500` — you should see the dark Todo UI with the orange starter banner.",
+      "tip": "Keep DevTools Network & Console open; they show every request, status code, and error."
+    },
+    {
+      "stepId": 2,
+      "title": "Initialize the Express Backend",
+      "goal": "Create `backend/` next to `frontend/` and understand every package and folder you add.",
+      "explanation": [
+        "Splitting `frontend/` and `backend/` into sibling folders keeps UI code and server/DB code cleanly separated — just like real full-stack repos."
+      ],
+      "blocks": [
+        {
+          "kind": "command",
+          "label": "Create backend/ and install packages",
+          "filePath": "Terminal (from express-todo-mysql/)",
+          "language": "bash",
+          "code": "mkdir backend && cd backend\nnpm init -y\nnpm install express mysql2 cors dotenv\nnpm install -D nodemon",
+          "breakdown": [
+            { "term": "npm init -y", "why": "Creates `package.json` with default values to track dependencies and scripts." },
+            { "term": "express", "why": "Handles routes (`GET`/`POST`/...), JSON parsing, and middleware without raw Node `http` boilerplate." },
+            { "term": "mysql2", "why": "Connects Node to MySQL; chosen over old `mysql` because it supports `async/await` and prepared statements." },
+            { "term": "cors", "why": "Frontend (`:5500`) and backend (`:3000`) are different origins. Browsers block cross-origin `fetch()` unless the server sends CORS headers." },
+            { "term": "dotenv", "why": "Loads secrets (like DB password) from `.env` into `process.env` so secrets stay out of your JS code." },
+            { "term": "-D nodemon", "why": "Auto-restarts your server whenever you save a file. `-D` marks it dev-only because production runs plain `node server.js`." }
+          ]
+        },
+        {
+          "kind": "command",
+          "label": "Create the folder structure",
+          "filePath": "Terminal (inside backend/)",
+          "language": "bash",
+          "code": "mkdir config routes controllers middleware\ntouch config/db.js routes/todoRoutes.js controllers/todoController.js middleware/errorHandler.js server.js .env .gitignore",
+          "breakdown": [
+            { "term": "config/", "why": "App setup like the MySQL pool — keeps connection logic out of routes." },
+            { "term": "routes/", "why": "Maps URLs + HTTP methods (like `POST /api/todos`) to controller functions." },
+            { "term": "controllers/", "why": "Holds the actual work: validation, SQL queries, and JSON responses." },
+            { "term": "middleware/", "why": "Shared request/error logic (404 + global error handler) used across all routes." },
+            { "term": "server.js", "why": "Entry point that wires middleware, routes, DB check, and starts listening." }
+          ]
+        },
+        {
+          "kind": "file",
+          "label": "Add run scripts",
+          "filePath": "backend/package.json (scripts section)",
+          "language": "json",
+          "code": "\"scripts\": {\n  \"start\": \"node server.js\",\n  \"dev\": \"nodemon server.js\"\n}",
+          "breakdown": [
+            { "term": "start vs dev", "why": "`npm run dev` watches files while coding; `npm start` runs Node directly in production." }
+          ]
+        },
+        {
+          "kind": "file",
+          "label": "Ignore heavy and secret files",
+          "filePath": "backend/.gitignore",
+          "language": "text",
+          "code": "node_modules/\n.env",
+          "breakdown": [
+            { "term": "node_modules/", "why": "Thousands of downloadable files — anyone can recreate it with `npm install`." },
+            { "term": ".env", "why": "Holds your MySQL password — never push `.env` to GitHub." }
+          ]
+        }
+      ],
+      "checkpoint": "Run `ls` inside `backend/` — confirm `package.json`, `server.js`, `.env`, `.gitignore`, and all 4 folders exist.",
+      "tip": "Always create `.gitignore` before `git init` / first commit so secrets never enter git history."
+    },
+    {
+      "stepId": 3,
+      "title": "Set Up MySQL & Create the todos Table",
+      "goal": "Create permanent disk storage for your todos.",
+      "explanation": [
+        "Arrays vanish when your server restarts; MySQL persists rows on disk. (This uses MySQL syntax — slightly different from the PostgreSQL course, e.g. `AUTO_INCREMENT` vs `SERIAL`, but the SQL ideas are the same.)"
+      ],
+      "blocks": [
+        {
+          "kind": "command",
+          "label": "Open MySQL CLI (or use MySQL Workbench)",
+          "filePath": "Terminal",
+          "language": "bash",
+          "code": "mysql -u root -p",
+          "breakdown": [
+            { "term": "-u root -p", "why": "Logs in as the `root` user and prompts securely for your password." }
+          ]
+        },
+        {
+          "kind": "file",
+          "label": "Create database, table, and 1 test row",
+          "filePath": "MySQL Shell / Workbench",
+          "language": "sql",
+          "code": "CREATE DATABASE IF NOT EXISTS todo_app;\nUSE todo_app;\n\nCREATE TABLE IF NOT EXISTS todos (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  title VARCHAR(255) NOT NULL,\n  completed BOOLEAN NOT NULL DEFAULT FALSE,\n  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\n);\n\nINSERT INTO todos (title) VALUES ('Wire Express to MySQL');\nSELECT * FROM todos;",
+          "breakdown": [
+            { "term": "IF NOT EXISTS", "why": "Makes the script safe to re-run without throwing an 'already exists' error." },
+            { "term": "INT AUTO_INCREMENT PRIMARY KEY", "why": "Uniquely identifies every row; MySQL assigns `1, 2, 3...` automatically." },
+            { "term": "VARCHAR(255) NOT NULL", "why": "Caps title length at 255 chars and blocks empty/null rows at the DB level." },
+            { "term": "BOOLEAN DEFAULT FALSE", "why": "New todos start incomplete. MySQL stores it as `TINYINT(1)` (`0` = false, `1` = true)." },
+            { "term": "DEFAULT CURRENT_TIMESTAMP", "why": "MySQL records creation time automatically — backend doesn't have to send it." }
+          ]
+        }
+      ],
+      "checkpoint": "`SELECT * FROM todos;` returns 1 row with `id = 1`, `title = 'Wire Express to MySQL'`, `completed = 0`.",
+      "tip": "On macOS with Homebrew, run `brew services start mysql` if MySQL refuses to connect."
+    },
+    {
+      "stepId": 4,
+      "title": "Connect Express to MySQL with a Pool",
+      "goal": "Put credentials in `.env` and create one shared connection pool.",
+      "explanation": [
+        "Opening a brand-new DB connection on every HTTP request is slow and crashes under traffic. A **pool** keeps reusable connections warm and shares them across requests."
+      ],
+      "blocks": [
+        {
+          "kind": "file",
+          "label": "Credentials & runtime config (replace DB_PASSWORD)",
+          "filePath": "backend/.env",
+          "language": "env",
+          "code": "PORT=3000\nDB_HOST=localhost\nDB_PORT=3306\nDB_USER=root\nDB_PASSWORD=your_mysql_password\nDB_NAME=todo_app\nCLIENT_ORIGIN=http://localhost:5500",
+          "breakdown": [
+            { "term": "PORT", "why": "Hosts like Render/Railway inject their own `PORT`; keeping it in `.env` makes deploy painless." },
+            { "term": "DB_PORT=3306", "why": "MySQL's default TCP port." },
+            { "term": "CLIENT_ORIGIN", "why": "The exact frontend URL allowed by CORS — prevents random websites from calling your API." }
+          ]
+        },
+        {
+          "kind": "file",
+          "label": "Shared MySQL pool",
+          "filePath": "backend/config/db.js",
+          "language": "js",
+          "code": "const mysql = require(\"mysql2/promise\");\n\nconst pool = mysql.createPool({\n  host: process.env.DB_HOST,\n  port: Number(process.env.DB_PORT) || 3306,\n  user: process.env.DB_USER,\n  password: process.env.DB_PASSWORD,\n  database: process.env.DB_NAME,\n  waitForConnections: true,\n  connectionLimit: 10,\n});\n\nasync function testConnection() {\n  const conn = await pool.getConnection();\n  conn.release();\n  console.log(\"Connected to MySQL database:\", process.env.DB_NAME);\n}\n\nmodule.exports = { pool, testConnection };",
+          "breakdown": [
+            { "term": "mysql2/promise", "why": "Gives Promise-based queries so you can use clean `async/await` instead of callbacks." },
+            { "term": "connectionLimit: 10", "why": "Keeps up to 10 active DB connections open to reuse across concurrent requests." },
+            { "term": "waitForConnections: true", "why": "Queues extra requests briefly instead of throwing immediately when all 10 are busy." },
+            { "term": "conn.release()", "why": "Hands the test connection back to the pool so you don't leak it." }
+          ]
+        }
+      ],
+      "checkpoint": "Nothing runs yet — `server.js` will call `testConnection()` in Step 7 so bad DB credentials fail immediately on startup.",
+      "tip": "Always double-check `DB_PASSWORD` matches what worked in `mysql -u root -p`."
+    },
+    {
+      "stepId": 5,
+      "title": "Build Controllers for GET & POST",
+      "goal": "List and create todos safely using parameterized SQL queries.",
+      "explanation": [
+        "Controllers handle validation, talk to MySQL, and send consistent JSON (`{ success, data }`). Never concatenate user input into SQL strings — always pass values separately via `?` placeholders."
+      ],
+      "blocks": [
+        {
+          "kind": "file",
+          "label": "List & create handlers",
+          "filePath": "backend/controllers/todoController.js",
+          "language": "js",
+          "code": "const { pool } = require(\"../config/db\");\n\nfunction formatTodo(row) {\n  return {\n    id: row.id,\n    title: row.title,\n    completed: Boolean(row.completed),\n    createdAt: row.created_at,\n  };\n}\n\n// GET /api/todos\nasync function getTodos(req, res, next) {\n  try {\n    const [rows] = await pool.query(\n      \"SELECT id, title, completed, created_at FROM todos ORDER BY id DESC\"\n    );\n    res.json({ success: true, data: rows.map(formatTodo) });\n  } catch (err) {\n    next(err);\n  }\n}\n\n// POST /api/todos\nasync function createTodo(req, res, next) {\n  try {\n    const rawTitle = req.body?.title;\n    const title = typeof rawTitle === \"string\" ? rawTitle.trim() : \"\";\n\n    if (!title) {\n      return res.status(400).json({\n        success: false,\n        error: { message: \"Title is required and cannot be empty.\" },\n      });\n    }\n\n    if (title.length > 255) {\n      return res.status(400).json({\n        success: false,\n        error: { message: \"Title must be 255 characters or fewer.\" },\n      });\n    }\n\n    const [result] = await pool.execute(\n      \"INSERT INTO todos (title) VALUES (?)\",\n      [title]\n    );\n\n    const [rows] = await pool.execute(\n      \"SELECT id, title, completed, created_at FROM todos WHERE id = ?\",\n      [result.insertId]\n    );\n\n    res.status(201).json({ success: true, data: formatTodo(rows[0]) });\n  } catch (err) {\n    next(err);\n  }\n}\n\nmodule.exports = { formatTodo, getTodos, createTodo };",
+          "breakdown": [
+            { "term": "Boolean(row.completed)", "why": "MySQL returns `0`/`1` (`TINYINT(1)`); frontend expects real `true`/`false`." },
+            { "term": "const [rows] =", "why": "`mysql2` returns `[results, fields]`; destructuring grabs just the rows/metadata." },
+            { "term": "pool.execute(..., [title])", "why": "`?` placeholders separate SQL code from user data — stops SQL injection attacks." },
+            { "term": "result.insertId", "why": "Gives the new `AUTO_INCREMENT` id so we can fetch and return the saved row." },
+            { "term": "400 vs 201", "why": "`400 Bad Request` = invalid user input; `201 Created` = new row saved (frontend doesn't need an extra `GET`)." },
+            { "term": "next(err)", "why": "Forwards DB failures to our global error middleware (Step 7) instead of crashing or hanging." }
+          ]
+        }
+      ],
+      "checkpoint": "Confirm every invalid input returns `400` early before any SQL runs.",
+      "tip": "`req.body?.title` uses optional chaining so a missing JSON body doesn't throw a `TypeError`."
+    },
+    {
+      "stepId": 6,
+      "title": "Add PATCH & DELETE Handlers + Router",
+      "goal": "Finish CRUD with partial updates, safe `:id` checks, `404` responses, and an Express Router.",
+      "explanation": [
+        "We use `PATCH` (partial update) instead of `PUT` (full replace) so toggling a checkbox only sends `{ completed: true }`. Then `express.Router()` keeps URL wiring separate from SQL logic."
+      ],
+      "blocks": [
+        {
+          "kind": "file",
+          "label": "Append update & delete, and replace module.exports",
+          "filePath": "backend/controllers/todoController.js",
+          "language": "js",
+          "code": "function parseId(param) {\n  const id = Number(param);\n  return Number.isInteger(id) && id > 0 ? id : null;\n}\n\n// PATCH /api/todos/:id\nasync function updateTodo(req, res, next) {\n  try {\n    const id = parseId(req.params.id);\n    if (!id) {\n      return res.status(400).json({\n        success: false,\n        error: { message: \"Invalid todo id.\" },\n      });\n    }\n\n    const updates = [];\n    const values = [];\n\n    if (req.body?.title !== undefined) {\n      const title = typeof req.body.title === \"string\" ? req.body.title.trim() : \"\";\n      if (!title || title.length > 255) {\n        return res.status(400).json({\n          success: false,\n          error: { message: \"Title must be between 1 and 255 characters.\" },\n        });\n      }\n      updates.push(\"title = ?\");\n      values.push(title);\n    }\n\n    if (req.body?.completed !== undefined) {\n      if (typeof req.body.completed !== \"boolean\") {\n        return res.status(400).json({\n          success: false,\n          error: { message: \"completed must be a boolean.\" },\n        });\n      }\n      updates.push(\"completed = ?\");\n      values.push(req.body.completed);\n    }\n\n    if (updates.length === 0) {\n      return res.status(400).json({\n        success: false,\n        error: { message: \"Provide title or completed to update.\" },\n      });\n    }\n\n    values.push(id);\n    const [result] = await pool.execute(\n      `UPDATE todos SET ${updates.join(\", \")} WHERE id = ?`,\n      values\n    );\n\n    if (result.affectedRows === 0) {\n      return res.status(404).json({\n        success: false,\n        error: { message: \"Todo not found.\" },\n      });\n    }\n\n    const [rows] = await pool.execute(\n      \"SELECT id, title, completed, created_at FROM todos WHERE id = ?\",\n      [id]\n    );\n\n    res.json({ success: true, data: formatTodo(rows[0]) });\n  } catch (err) {\n    next(err);\n  }\n}\n\n// DELETE /api/todos/:id\nasync function deleteTodo(req, res, next) {\n  try {\n    const id = parseId(req.params.id);\n    if (!id) {\n      return res.status(400).json({\n        success: false,\n        error: { message: \"Invalid todo id.\" },\n      });\n    }\n\n    const [result] = await pool.execute(\"DELETE FROM todos WHERE id = ?\", [id]);\n    if (result.affectedRows === 0) {\n      return res.status(404).json({\n        success: false,\n        error: { message: \"Todo not found.\" },\n      });\n    }\n\n    res.json({ success: true, message: \"Todo deleted\" });\n  } catch (err) {\n    next(err);\n  }\n}\n\nmodule.exports = { getTodos, createTodo, updateTodo, deleteTodo };",
+          "breakdown": [
+            { "term": "parseId()", "why": "Blocks junk URLs like `/api/todos/abc` or `/api/todos/-5` with `400` before hitting MySQL." },
+            { "term": "Whitelisted updates[]", "why": "Only hardcoded column names (`title`, `completed`) enter SQL; values still use `?` — completely injection-safe." },
+            { "term": "result.affectedRows === 0", "why": "MySQL found no row with that `id`, so we return `404 Not Found` instead of pretending it worked." }
+          ]
+        },
+        {
+          "kind": "file",
+          "label": "Map URLs to controllers",
+          "filePath": "backend/routes/todoRoutes.js",
+          "language": "js",
+          "code": "const express = require(\"express\");\nconst {\n  getTodos,\n  createTodo,\n  updateTodo,\n  deleteTodo,\n} = require(\"../controllers/todoController\");\n\nconst router = express.Router();\n\nrouter.get(\"/\", getTodos);\nrouter.post(\"/\", createTodo);\nrouter.patch(\"/:id\", updateTodo);\nrouter.delete(\"/:id\", deleteTodo);\n\nmodule.exports = router;",
+          "breakdown": [
+            { "term": "express.Router()", "why": "Mini-app for `/api/todos` routes — mounted once in `server.js` so that file stays clean as your app grows." }
+          ]
+        }
+      ],
+      "checkpoint": "Replace the old `module.exports` line at the bottom of `todoController.js` so all 4 handlers are exported.",
+      "tip": "Never loop over `Object.keys(req.body)` straight into an `UPDATE` query — attackers could overwrite columns you didn't intend."
+    },
+    {
+      "stepId": 7,
+      "title": "Wire server.js, Error Middleware & Test the API",
+      "goal": "Assemble middleware in exact order, boot only after MySQL connects, and test all 4 routes.",
+      "explanation": [
+        "Express runs middleware **top to bottom**, so order is everything: config → CORS → JSON parser → routes → 404 → error handler. Test with `curl`/Postman **before** touching the frontend so bugs are easy to isolate."
+      ],
+      "blocks": [
+        {
+          "kind": "file",
+          "label": "404 & global error handler",
+          "filePath": "backend/middleware/errorHandler.js",
+          "language": "js",
+          "code": "function notFound(req, res) {\n  res.status(404).json({\n    success: false,\n    error: { message: `Route not found: ${req.method} ${req.originalUrl}` },\n  });\n}\n\nfunction errorHandler(err, req, res, _next) {\n  console.error(\"API Error:\", err);\n  const status = err.statusCode || 500;\n  res.status(status).json({\n    success: false,\n    error: {\n      message: status === 500 ? \"Internal server error.\" : err.message,\n    },\n  });\n}\n\nmodule.exports = { notFound, errorHandler };",
+          "breakdown": [
+            { "term": "4 parameters (err, req, res, _next)", "why": "Express ONLY treats a function as an error handler if it accepts all 4 arguments — even if `_next` isn't called." },
+            { "term": "Generic 500 message", "why": "Logs the real error on your server, but never leaks SQL queries or stack traces to clients." }
+          ]
+        },
+        {
+          "kind": "file",
+          "label": "Express entry point",
+          "filePath": "backend/server.js",
+          "language": "js",
+          "code": "require(\"dotenv\").config();\nconst express = require(\"express\");\nconst cors = require(\"cors\");\nconst { testConnection } = require(\"./config/db\");\nconst todoRoutes = require(\"./routes/todoRoutes\");\nconst { notFound, errorHandler } = require(\"./middleware/errorHandler\");\n\nconst app = express();\nconst PORT = Number(process.env.PORT) || 3000;\n\napp.use(\n  cors({\n    origin: process.env.CLIENT_ORIGIN || \"http://localhost:5500\",\n  })\n);\napp.use(express.json());\n\napp.get(\"/health\", (_req, res) => {\n  res.json({ status: \"ok\" });\n});\n\napp.use(\"/api/todos\", todoRoutes);\n\napp.use(notFound);\napp.use(errorHandler);\n\nasync function start() {\n  try {\n    await testConnection();\n    app.listen(PORT, () => {\n      console.log(`Server running at http://localhost:${PORT}`);\n    });\n  } catch (err) {\n    console.error(\"Failed to start server:\", err.message);\n    process.exit(1);\n  }\n}\n\nstart();",
+          "breakdown": [
+            { "term": "require('dotenv').config()", "why": "Must be line 1 so `process.env.*` is loaded before `config/db.js` reads it." },
+            { "term": "cors({ origin })", "why": "Adds `Access-Control-Allow-Origin` header so the browser lets `:5500` read API responses." },
+            { "term": "express.json()", "why": "Parses incoming JSON request bodies and populates `req.body` (otherwise `req.body` is `undefined`)." },
+            { "term": "GET /health", "why": "Quick endpoint to confirm the server is alive without touching the DB." },
+            { "term": "testConnection() before listen()", "why": "Fails loudly (`process.exit(1)`) if MySQL is down instead of accepting broken traffic." }
+          ]
+        },
+        {
+          "kind": "command",
+          "label": "Start the backend",
+          "filePath": "Terminal (inside backend/)",
+          "language": "bash",
+          "code": "npm run dev"
+        },
+        {
+          "kind": "command",
+          "label": "Smoke-test all 4 endpoints (or use Postman / Thunder Client)",
+          "filePath": "Second Terminal",
+          "language": "bash",
+          "code": "curl http://localhost:3000/api/todos\n\ncurl -X POST http://localhost:3000/api/todos \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\":\"Test from curl\"}'\n\ncurl -X PATCH http://localhost:3000/api/todos/2 \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"completed\":true}'\n\ncurl -X DELETE http://localhost:3000/api/todos/2",
+          "breakdown": [
+            { "term": "-X", "why": "Sets the HTTP method (`POST`, `PATCH`, `DELETE`). Without it, `curl` sends `GET`." },
+            { "term": "-H Content-Type", "why": "Tells Express the body is JSON so `express.json()` parses it into `req.body`." },
+            { "term": "-d", "why": "Attaches the JSON request body payload." }
+          ]
+        }
+      ],
+      "checkpoint": "Terminal logs `Connected to MySQL database: todo_app` + `Server running at http://localhost:3000`, and all 4 curl calls return `{ \"success\": true, ... }`.",
+      "tip": "If `POST` complains title is required, check you included `-H \"Content-Type: application/json\"`."
+    },
+    {
+      "stepId": 8,
+      "title": "Connect the Starter Frontend with fetch()",
+      "goal": "Replace the 4 TODO stubs in `frontend/app.js` so UI actions persist in MySQL.",
+      "explanation": [
+        "When `:5500` calls `:3000`, the browser enforces the **Same-Origin Policy** — without the `cors()` middleware you added in Step 7, it blocks JS from reading the response. Replace the 4 functions below inside `frontend/app.js`."
+      ],
+      "blocks": [
+        {
+          "kind": "file",
+          "label": "Replace loadTodos, createTodo, toggleTodo, and deleteTodo",
+          "filePath": "frontend/app.js",
+          "language": "js",
+          "code": "async function loadTodos() {\n  try {\n    clearStatus();\n    const res = await fetch(API_URL);\n    const payload = await res.json();\n    if (!res.ok) throw new Error(payload.error?.message || \"Failed to load todos\");\n    todos = payload.data;\n    renderTodos();\n  } catch (err) {\n    showStatus(\"Could not load todos. Is your Express server running on port 3000?\", \"error\");\n    console.error(err);\n  }\n}\n\nasync function createTodo(title) {\n  try {\n    clearStatus();\n    const res = await fetch(API_URL, {\n      method: \"POST\",\n      headers: { \"Content-Type\": \"application/json\" },\n      body: JSON.stringify({ title }),\n    });\n    const payload = await res.json();\n    if (!res.ok) throw new Error(payload.error?.message || \"Failed to create todo\");\n    todos.unshift(payload.data);\n    renderTodos();\n  } catch (err) {\n    showStatus(err.message, \"error\");\n    console.error(err);\n  }\n}\n\nasync function toggleTodo(id, completed) {\n  try {\n    clearStatus();\n    const res = await fetch(`${API_URL}/${id}`, {\n      method: \"PATCH\",\n      headers: { \"Content-Type\": \"application/json\" },\n      body: JSON.stringify({ completed }),\n    });\n    const payload = await res.json();\n    if (!res.ok) throw new Error(payload.error?.message || \"Failed to update todo\");\n    todos = todos.map((t) => (t.id === id ? payload.data : t));\n    renderTodos();\n  } catch (err) {\n    showStatus(err.message, \"error\");\n    await loadTodos();\n  }\n}\n\nasync function deleteTodo(id) {\n  try {\n    clearStatus();\n    const res = await fetch(`${API_URL}/${id}`, { method: \"DELETE\" });\n    const payload = await res.json();\n    if (!res.ok) throw new Error(payload.error?.message || \"Failed to delete todo\");\n    todos = todos.filter((t) => t.id !== id);\n    renderTodos();\n  } catch (err) {\n    showStatus(err.message, \"error\");\n    console.error(err);\n  }\n}",
+          "breakdown": [
+            { "term": "if (!res.ok)", "why": "`fetch()` only rejects on network failure — HTTP `400`/`404`/`500` still resolve, so always check `res.ok`." },
+            { "term": "headers + JSON.stringify", "why": "HTTP bodies are plain strings; stringify serializes your object and the header tells `express.json()` to parse it." },
+            { "term": "unshift / map / filter", "why": "Syncs local state with the DB instantly (prepend new, replace updated, drop deleted) without extra `GET` calls." },
+            { "term": "await loadTodos() on catch", "why": "Reverts the checkbox back to the real DB state if `PATCH` fails." }
+          ]
+        }
+      ],
+      "checkpoint": "Add 2 todos, tick one done, delete one, then hard-refresh (`Cmd/Ctrl+R`). Exact state must survive because it loads from MySQL.",
+      "tip": "CORS error? Match the exact origin in your browser bar (`localhost` vs `127.0.0.1`, port `5500` vs `5501`) with `CLIENT_ORIGIN` in `.env`, then restart."
+    },
+    {
+      "stepId": 9,
+      "title": "Level Up: Bonus Challenges",
+      "goal": "Turn a working CRUD app into something portfolio-ready on your own.",
+      "explanation": [
+        "Try building at least two of the challenges below without copying code — trace every click end-to-end: **DOM → fetch() → CORS & express.json() → Router → Controller → MySQL pool → JSON → render**."
+      ],
+      "blocks": [
+        {
+          "kind": "file",
+          "label": "Idea: filter in SQL using query params",
+          "filePath": "GET /api/todos?status=active",
+          "language": "js",
+          "code": "const { status } = req.query;\nlet sql = \"SELECT id, title, completed, created_at FROM todos\";\nconst params = [];\n\nif (status === \"active\") {\n  sql += \" WHERE completed = ?\";\n  params.push(false);\n} else if (status === \"completed\") {\n  sql += \" WHERE completed = ?\";\n  params.push(true);\n}\nsql += \" ORDER BY id DESC\";\nconst [rows] = await pool.execute(sql, params);",
+          "breakdown": [
+            { "term": "req.query", "why": "Reads `?status=active` after the `?` — ideal for optional filters/search without creating new routes." },
+            { "term": "params.push(...)", "why": "Keeps dynamic `WHERE` clauses parameterized and safe from SQL injection." }
+          ]
+        }
+      ],
+      "checkpoint": "You're done when you can trace one click from browser UI through Express and MySQL and back out of memory.",
+      "tip": "Want zero CORS in production? Put `frontend/` inside `backend/public/` and add `app.use(express.static('public'))` so one server serves both."
+    }
+  ],
+  "challenges": [
+    "Inline Edit: Double-click a todo title to turn it into an input and save via PATCH /api/todos/:id with { title }.",
+    "Clear Completed: Add a DELETE /api/todos/completed endpoint and a button in the toolbar.",
+    "Due Dates & Priority: ALTER the todos table to add due_date and priority columns and show badges in the UI.",
+    "Search & Filter in SQL: Support GET /api/todos?status=active&q=milk using parameterized LIKE queries.",
+    "Loading States & Validation: Disable individual row controls while a PATCH/DELETE request is in flight."
+  ]
+}

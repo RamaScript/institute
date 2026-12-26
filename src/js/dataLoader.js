@@ -43,3 +43,31 @@ export async function loadProjects(courseId = 'c') {
     const data = await loadCourseData(courseId);
     return data.projects || [];
 }
+
+const tutorialCache = {};
+
+export async function loadTutorialData(tutorialId) {
+    if (tutorialCache[tutorialId]) return tutorialCache[tutorialId];
+
+    if (typeof window !== 'undefined' && window.TUTORIALS_DATA && window.TUTORIALS_DATA[tutorialId]) {
+        tutorialCache[tutorialId] = window.TUTORIALS_DATA[tutorialId];
+        return tutorialCache[tutorialId];
+    }
+
+    const url = `${DATA_DIR}tutorials/${tutorialId}.json`;
+
+    try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Failed to load tutorial data for ${tutorialId}`);
+        const data = await response.json();
+        tutorialCache[tutorialId] = data;
+        return data;
+    } catch (error) {
+        if (typeof window !== 'undefined' && window.TUTORIALS_DATA && window.TUTORIALS_DATA[tutorialId]) {
+            tutorialCache[tutorialId] = window.TUTORIALS_DATA[tutorialId];
+            return tutorialCache[tutorialId];
+        }
+        console.error(`Error loading tutorial ${tutorialId}:`, error);
+        throw error;
+    }
+}

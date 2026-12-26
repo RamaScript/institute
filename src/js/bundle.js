@@ -5,7 +5,6 @@
 "use strict";
 
 
-
 /* --- data/courses.js --- */
 
 const categories = [
@@ -254,7 +253,6 @@ const courses = [
 ];
 
 
-
 /* --- dataLoader.js --- */
 
 const DATA_DIR = 'src/data/';
@@ -303,6 +301,33 @@ async function loadProjects(courseId = 'c') {
     return data.projects || [];
 }
 
+const tutorialCache = {};
+
+async function loadTutorialData(tutorialId) {
+    if (tutorialCache[tutorialId]) return tutorialCache[tutorialId];
+
+    if (typeof window !== 'undefined' && window.TUTORIALS_DATA && window.TUTORIALS_DATA[tutorialId]) {
+        tutorialCache[tutorialId] = window.TUTORIALS_DATA[tutorialId];
+        return tutorialCache[tutorialId];
+    }
+
+    const url = `${DATA_DIR}tutorials/${tutorialId}.json`;
+
+    try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Failed to load tutorial data for ${tutorialId}`);
+        const data = await response.json();
+        tutorialCache[tutorialId] = data;
+        return data;
+    } catch (error) {
+        if (typeof window !== 'undefined' && window.TUTORIALS_DATA && window.TUTORIALS_DATA[tutorialId]) {
+            tutorialCache[tutorialId] = window.TUTORIALS_DATA[tutorialId];
+            return tutorialCache[tutorialId];
+        }
+        console.error(`Error loading tutorial ${tutorialId}:`, error);
+        throw error;
+    }
+}
 
 
 /* --- components/sidebar.js --- */
@@ -434,7 +459,6 @@ function buildProjectsNav(projects) {
 }
 
 
-
 /* --- components/chapterView.js --- */
 
 function escapeHtml(str) {
@@ -445,7 +469,7 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-function renderChapterView(chapters, projects, courseId) {
+function renderChapterView(chapters, projects, courseId, categoryId = null) {
   const contentContainer = document.getElementById("content-area");
 
   const chaptersHtml = chapters
@@ -491,11 +515,27 @@ function renderChapterView(chapters, projects, courseId) {
     )
     .join("");
 
-  const projectsHtml = renderProjectsSection(projects, courseId);
+  const projectsHtml = renderProjectsSection(projects, courseId, categoryId);
+  const featuredTutorial = (projects || []).find((p) => p.tutorialId);
+  const tutorialBannerHtml = featuredTutorial && categoryId
+    ? `
+        <div class="course-tutorial-banner">
+            <div class="course-tutorial-banner-body">
+                <span class="chapter-badge">Hands-On Project Tutorial</span>
+                <h3>Build: ${escapeHtml(featuredTutorial.projectTitle)}</h3>
+                <p>Follow the step-by-step guided project, download the HTML/CSS/JS starter code, and build the complete backend with database integration.</p>
+            </div>
+            <a href="#${escapeHtml(categoryId)}/${escapeHtml(courseId)}/tutorial/${escapeHtml(featuredTutorial.tutorialId)}" class="tutorial-cta-btn">
+                Start Tutorial →
+            </a>
+        </div>
+    `
+    : "";
 
   const html = `
         <div class="continuous-view">
             ${chaptersHtml}
+            ${tutorialBannerHtml}
             ${projectsHtml}
             <div class="course-footer-section">
                 <p><svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="vertical-align:middle;margin-right:6px"><path d="M5 14l9-9M7 16l7-7M10 11l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="4" cy="4" r=".8" fill="currentColor"/><circle cx="14" cy="14" r=".8" fill="currentColor"/><circle cx="3" cy="10" r=".8" fill="currentColor"/><circle cx="12" cy="5" r=".8" fill="currentColor"/></svg> You've completed the ${getCourseTitle(courseId)} syllabus!</p>
@@ -539,7 +579,7 @@ function renderRelatedProjects(ids, allProjects) {
     `;
 }
 
-function renderProjectsSection(projects, courseId) {
+function renderProjectsSection(projects, courseId, categoryId = null) {
   if (!projects || projects.length === 0) return "";
 
   const grouped = {
@@ -567,7 +607,7 @@ function renderProjectsSection(projects, courseId) {
     items
       .map((p) => {
         const idx = globalIdx++;
-        return renderProjectCard(p, idx);
+        return renderProjectCard(p, idx, categoryId, courseId);
       })
       .join("");
 
@@ -603,9 +643,17 @@ function renderProjectsSection(projects, courseId) {
     `;
 }
 
-function renderProjectCard(project, idx) {
+function renderProjectCard(project, idx, categoryId = null, courseId = null) {
   const difficulty = project.difficulty || null;
   const cardClass = difficulty ? `project-card--${difficulty}` : "";
+  const tutorialLink =
+    project.tutorialId && categoryId && courseId
+      ? `<div class="project-card-actions">
+            <a href="#${escapeHtml(categoryId)}/${escapeHtml(courseId)}/tutorial/${escapeHtml(project.tutorialId)}" class="tutorial-cta-btn tutorial-cta-btn--sm">
+                Start Step-by-Step Tutorial →
+            </a>
+         </div>`
+      : "";
   return `
         <div class="project-card ${cardClass}" data-project-idx="${idx}" id="project-${project.projectId}">
             <div class="project-card-top">
@@ -616,6 +664,7 @@ function renderProjectCard(project, idx) {
             <ul class="project-features">
                 ${(project.features || []).map((f) => `<li>${escapeHtml(f)}</li>`).join("")}
             </ul>
+            ${tutorialLink}
         </div>
     `;
 }
@@ -737,6 +786,511 @@ function getCourseTitle(courseId) {
   return titles[courseId] || "Course";
 }
 
+
+/* --- components/tutorialView.js --- */
+
+function escapeTutorialHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function formatInlineText(str) {
+  return escapeTutorialHtml(str)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+}
+
+function getProgressKey(tutorialId) {
+  return `tutorial-progress:${tutorialId}`;
+}
+
+function loadCompletedSteps(tutorialId) {
+  try {
+    const raw = localStorage.getItem(getProgressKey(tutorialId));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveCompletedSteps(tutorialId, completedSet) {
+  try {
+    localStorage.setItem(getProgressKey(tutorialId), JSON.stringify([...completedSet]));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function updateProgressUI(tutorialId, totalSteps, completedSet) {
+  const doneCount = completedSet.size;
+  const pct = totalSteps > 0 ? Math.round((doneCount / totalSteps) * 100) : 0;
+
+  const textEl = document.getElementById("tutorial-progress-text");
+  const fillEl = document.getElementById("tutorial-progress-fill");
+  if (textEl) textEl.textContent = `${doneCount} / ${totalSteps} steps completed (${pct}%)`;
+  if (fillEl) fillEl.style.width = `${pct}%`;
+
+  document.querySelectorAll(".tutorial-step-toggle[data-step-id]").forEach((btn) => {
+    const stepId = Number(btn.dataset.stepId);
+    const done = completedSet.has(stepId);
+    btn.classList.toggle("is-done", done);
+    btn.setAttribute("aria-pressed", String(done));
+    btn.textContent = done ? "Completed" : "Mark Complete";
+  });
+
+  document.querySelectorAll(".nav-tutorial-link[data-step-id]").forEach((link) => {
+    const stepId = Number(link.dataset.stepId);
+    link.classList.toggle("is-done", completedSet.has(stepId));
+  });
+}
+
+function getCourseDisplayName(courseId) {
+  const names = {
+    express: "Express.js",
+    nodejs: "Node.js",
+    javascript: "JavaScript",
+    html: "HTML",
+    css: "CSS",
+    postgresql: "SQL and PostgreSQL",
+    mongodb: "MongoDB",
+    react: "React",
+    nextjs: "Next.js",
+  };
+  return names[courseId] || "Course";
+}
+
+function renderTutorialSidebar(tutorial, categoryId, courseId) {
+  const navContainer = document.getElementById("module-list");
+  if (!navContainer) return;
+
+  const completed = loadCompletedSteps(tutorial.tutorialId);
+  const backLabel = getCourseDisplayName(courseId);
+  const backHref = `#${escapeTutorialHtml(categoryId)}/${escapeTutorialHtml(courseId)}`;
+
+  const stepsHtml = (tutorial.steps || [])
+    .map((step) => {
+      const doneClass = completed.has(step.stepId) ? "is-done" : "";
+      return `
+        <a href="javascript:void(0)" class="nav-link nav-tutorial-link ${doneClass}" data-step-id="${step.stepId}" data-target="tutorial-step-${step.stepId}" style="min-width:0">
+          <span class="chapter-pill tutorial-step-pill">${step.stepId}</span>
+          <span class="chapter-title-text">${escapeTutorialHtml(step.title)}</span>
+        </a>
+      `;
+    })
+    .join("");
+
+  navContainer.innerHTML = `
+    <a href="${backHref}" class="nav-link home-link" style="color: var(--color-accent);">
+      ← Back to ${escapeTutorialHtml(backLabel)}
+    </a>
+    <div style="height: 1px; background: var(--color-border); margin: 0.75rem 0;"></div>
+    <a href="javascript:void(0)" class="nav-link nav-tutorial-link active" data-target="tutorial-overview" style="min-width:0">
+      <span class="chapter-pill">★</span>
+      <span class="chapter-title-text">Overview &amp; Starter</span>
+    </a>
+    <a href="javascript:void(0)" class="nav-link nav-tutorial-link" data-target="tutorial-blueprint" style="min-width:0">
+      <span class="chapter-pill">⌘</span>
+      <span class="chapter-title-text">Schema &amp; API</span>
+    </a>
+    <div style="height: 1px; background: var(--color-border); margin: 0.75rem 0;"></div>
+    <div class="nav-projects-label" style="color: var(--color-accent);">
+      <span>Steps</span>
+    </div>
+    ${stepsHtml}
+    ${
+      tutorial.challenges && tutorial.challenges.length > 0
+        ? `
+      <div style="height: 1px; background: var(--color-border); margin: 0.75rem 0;"></div>
+      <a href="javascript:void(0)" class="nav-link nav-tutorial-link" data-target="tutorial-challenges" style="min-width:0">
+        <span class="chapter-pill" style="background:var(--color-success);color:#fff;">+</span>
+        <span class="chapter-title-text">Bonus Challenges</span>
+      </a>
+    `
+        : ""
+    }
+  `;
+
+  navContainer.querySelectorAll(".nav-tutorial-link[data-target]").forEach((link) => {
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      const targetEl = document.getElementById(link.dataset.target);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      if (window.innerWidth <= 768) {
+        document.getElementById("sidebar").classList.remove("open");
+      }
+    });
+  });
+}
+
+function renderCodeBlock(block) {
+  const isCommand = block.kind === "command";
+  const langLabel = block.language ? block.language.toUpperCase() : isCommand ? "SHELL" : "CODE";
+  const breakdownHtml =
+    block.breakdown && block.breakdown.length > 0
+      ? `
+        <div class="tutorial-breakdown">
+          <div class="tutorial-breakdown-title">Why this? (Quick breakdown)</div>
+          <ul class="tutorial-breakdown-list">
+            ${block.breakdown
+              .map(
+                (item) => `
+              <li>
+                <span class="tutorial-breakdown-term">${escapeTutorialHtml(item.term)}</span>
+                <span class="tutorial-breakdown-why">${formatInlineText(item.why)}</span>
+              </li>
+            `
+              )
+              .join("")}
+          </ul>
+        </div>
+      `
+      : "";
+  return `
+    <div class="tutorial-code-block ${isCommand ? "tutorial-code-block--cmd" : ""}">
+      <div class="tutorial-code-header">
+        <div class="tutorial-code-meta">
+          <span class="tutorial-code-kind">${escapeTutorialHtml(langLabel)}</span>
+          <span class="tutorial-code-path">${escapeTutorialHtml(block.filePath || block.label || "")}</span>
+        </div>
+        <button type="button" class="tutorial-copy-btn" aria-label="Copy code">Copy</button>
+      </div>
+      ${block.label ? `<div class="tutorial-code-label">${escapeTutorialHtml(block.label)}</div>` : ""}
+      <pre><code>${escapeTutorialHtml(block.code)}</code></pre>
+      ${breakdownHtml}
+    </div>
+  `;
+}
+
+function renderStepSection(step, completedSet) {
+  const isDone = completedSet.has(step.stepId);
+  const explanations = Array.isArray(step.explanation)
+    ? step.explanation
+    : step.explanation
+      ? [step.explanation]
+      : [];
+
+  return `
+    <section class="chapter-section tutorial-step-section" data-step-id="${step.stepId}" data-nav-target="tutorial-step-${step.stepId}" id="tutorial-step-${step.stepId}">
+      <div class="tutorial-step-header">
+        <div class="chapter-header-section" style="margin-bottom: 0; flex: 1;">
+          <span class="chapter-badge">Step ${step.stepId}</span>
+          <h2 class="chapter-title-main tutorial-step-title">${escapeTutorialHtml(step.title)}</h2>
+          ${step.goal ? `<p class="tutorial-step-goal">${formatInlineText(step.goal)}</p>` : ""}
+        </div>
+        <button type="button" class="tutorial-step-toggle ${isDone ? "is-done" : ""}" data-step-id="${step.stepId}" aria-pressed="${isDone}">
+          ${isDone ? "Completed" : "Mark Complete"}
+        </button>
+      </div>
+
+      <div class="topic-card tutorial-step-card">
+        ${explanations.map((p) => `<p class="tutorial-prose">${formatInlineText(p)}</p>`).join("")}
+
+        ${(step.blocks || []).map(renderCodeBlock).join("")}
+
+        ${
+          step.learned && step.learned.length > 0
+            ? `
+          <div class="tutorial-callout tutorial-callout--learned">
+            <div class="tutorial-callout-title">What you learned</div>
+            <ul>
+              ${step.learned.map((item) => `<li>${formatInlineText(item)}</li>`).join("")}
+            </ul>
+          </div>
+        `
+            : ""
+        }
+
+        ${
+          step.checkpoint
+            ? `
+          <div class="tutorial-callout tutorial-callout--checkpoint">
+            <div class="tutorial-callout-title">Verify it works</div>
+            <p>${formatInlineText(step.checkpoint)}</p>
+          </div>
+        `
+            : ""
+        }
+
+        ${
+          step.tip
+            ? `
+          <div class="tutorial-callout tutorial-callout--tip">
+            <div class="tutorial-callout-title">Tip &amp; Common Mistake</div>
+            <p>${formatInlineText(step.tip)}</p>
+          </div>
+        `
+            : ""
+        }
+      </div>
+
+      <div class="chapter-divider">
+        <span class="divider-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </div>
+    </section>
+  `;
+}
+
+function renderTutorialView(tutorial, categoryId, courseId) {
+  const contentContainer = document.getElementById("content-area");
+  if (!contentContainer) return;
+
+  const mobileTitle = document.getElementById("mobile-title");
+  if (mobileTitle) mobileTitle.textContent = tutorial.title;
+
+  const completed = loadCompletedSteps(tutorial.tutorialId);
+  const totalSteps = (tutorial.steps || []).length;
+  const doneCount = completed.size;
+  const pct = totalSteps > 0 ? Math.round((doneCount / totalSteps) * 100) : 0;
+
+  const stackPills = (tutorial.stack || [])
+    .map((item) => `<span class="tutorial-stack-pill">${escapeTutorialHtml(item)}</span>`)
+    .join("");
+
+  const starter = tutorial.starter || {};
+  const starterTree = (starter.tree || []).join("\n");
+  const finalTree = (starter.finalTree || []).join("\n");
+
+  const schemaHtml = tutorial.databaseSchema
+    ? `
+      <div class="topic-card tutorial-blueprint-card">
+        <h3 class="tutorial-subsection-heading">${escapeTutorialHtml(tutorial.databaseSchema.engine || "Database")} Schema</h3>
+        ${renderCodeBlock({
+          kind: "file",
+          filePath: `Database: ${tutorial.databaseSchema.database || ""} · Table: ${tutorial.databaseSchema.table || ""}`,
+          language: "sql",
+          code: tutorial.databaseSchema.sql || "",
+        })}
+      </div>
+    `
+    : "";
+
+  const endpointsHtml =
+    tutorial.apiEndpoints && tutorial.apiEndpoints.length > 0
+      ? `
+      <div class="topic-card tutorial-blueprint-card">
+        <h3 class="tutorial-subsection-heading">REST API Contract</h3>
+        <div class="tutorial-table-wrap">
+          <table class="tutorial-api-table">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Endpoint</th>
+                <th>Request Body</th>
+                <th>Success Response</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tutorial.apiEndpoints
+                .map(
+                  (ep) => `
+                <tr>
+                  <td><span class="http-badge http-badge--${escapeTutorialHtml(ep.method.toLowerCase())}">${escapeTutorialHtml(ep.method)}</span></td>
+                  <td><code>${escapeTutorialHtml(ep.path)}</code></td>
+                  <td>${escapeTutorialHtml(ep.body)}</td>
+                  <td>${escapeTutorialHtml(ep.success)}</td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `
+      : "";
+
+  const challengesHtml =
+    tutorial.challenges && tutorial.challenges.length > 0
+      ? `
+      <section class="chapter-section tutorial-nav-anchor" data-nav-target="tutorial-challenges" id="tutorial-challenges">
+        <div class="chapter-header-section">
+          <span class="chapter-badge">Next Level</span>
+          <h2 class="chapter-title-main">Bonus Challenges</h2>
+          <p class="tutorial-step-goal">Push your Todo App further once all core steps work end-to-end.</p>
+        </div>
+        <div class="topic-card">
+          <ul class="project-features tutorial-challenge-list">
+            ${tutorial.challenges.map((c) => `<li>${formatInlineText(c)}</li>`).join("")}
+          </ul>
+        </div>
+      </section>
+    `
+      : "";
+
+  const backHref = `#${escapeTutorialHtml(categoryId)}/${escapeTutorialHtml(courseId)}`;
+  const backLabel = getCourseDisplayName(courseId);
+
+  contentContainer.innerHTML = `
+    <div class="continuous-view tutorial-view">
+      <section class="chapter-section tutorial-nav-anchor" data-nav-target="tutorial-overview" id="tutorial-overview">
+        <div class="tutorial-hero">
+          <div class="tutorial-meta-row">
+            <span class="chapter-badge">Project Tutorial</span>
+            ${tutorial.difficulty ? `<span class="tutorial-difficulty-pill tutorial-difficulty-pill--${escapeTutorialHtml(tutorial.difficulty)}">${escapeTutorialHtml(tutorial.difficulty)}</span>` : ""}
+            ${tutorial.estimatedTime ? `<span class="tutorial-time-pill">${escapeTutorialHtml(tutorial.estimatedTime)}</span>` : ""}
+          </div>
+          <h1 class="chapter-title-main tutorial-main-title">${escapeTutorialHtml(tutorial.title)}</h1>
+          <p class="tutorial-subtitle">${formatInlineText(tutorial.subtitle || "")}</p>
+          <div class="tutorial-stack-row">${stackPills}</div>
+
+          <div class="tutorial-progress-box">
+            <div class="tutorial-progress-head">
+              <span id="tutorial-progress-text">${doneCount} / ${totalSteps} steps completed (${pct}%)</span>
+            </div>
+            <div class="tutorial-progress-track">
+              <div class="tutorial-progress-fill" id="tutorial-progress-fill" style="width:${pct}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tutorial-info-grid">
+          ${
+            tutorial.prerequisites && tutorial.prerequisites.length > 0
+              ? `
+            <div class="topic-card tutorial-info-card">
+              <h3 class="tutorial-subsection-heading">Prerequisites</h3>
+              <ul class="tutorial-bullet-list">
+                ${tutorial.prerequisites.map((p) => `<li>${formatInlineText(p)}</li>`).join("")}
+              </ul>
+            </div>
+          `
+              : ""
+          }
+          ${
+            tutorial.learningOutcomes && tutorial.learningOutcomes.length > 0
+              ? `
+            <div class="topic-card tutorial-info-card">
+              <h3 class="tutorial-subsection-heading">What You Will Build &amp; Learn</h3>
+              <ul class="tutorial-bullet-list">
+                ${tutorial.learningOutcomes.map((p) => `<li>${formatInlineText(p)}</li>`).join("")}
+              </ul>
+            </div>
+          `
+              : ""
+          }
+        </div>
+
+        ${
+          starter.zipPath
+            ? `
+          <div class="tutorial-starter-card">
+            <div class="tutorial-starter-top">
+              <div>
+                <span class="chapter-badge" style="margin-bottom:0.5rem;">Starter Code</span>
+                <h2 class="tutorial-starter-title">Download HTML, CSS &amp; JS Starter</h2>
+                <p class="tutorial-starter-desc">${formatInlineText(starter.description || "")}</p>
+              </div>
+              <a href="${escapeTutorialHtml(starter.zipPath)}" download="${escapeTutorialHtml(starter.zipName || "starter.zip")}" class="tutorial-cta-btn">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0l-3-3m3 3l3-3M2.5 12.5h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Download ${escapeTutorialHtml(starter.zipName || "Starter ZIP")}
+              </a>
+            </div>
+            ${
+              starterTree || finalTree
+                ? `
+              <div class="tutorial-trees-grid">
+                ${
+                  starterTree
+                    ? `
+                  <div class="tutorial-tree-box">
+                    <div class="tutorial-tree-label">Starter Folder</div>
+                    <pre><code>${escapeTutorialHtml(starterTree)}</code></pre>
+                  </div>
+                `
+                    : ""
+                }
+                ${
+                  finalTree
+                    ? `
+                  <div class="tutorial-tree-box">
+                    <div class="tutorial-tree-label">Final Structure</div>
+                    <pre><code>${escapeTutorialHtml(finalTree)}</code></pre>
+                  </div>
+                `
+                    : ""
+                }
+              </div>
+            `
+                : ""
+            }
+          </div>
+        `
+            : ""
+        }
+      </section>
+
+      <section class="chapter-section tutorial-nav-anchor" data-nav-target="tutorial-blueprint" id="tutorial-blueprint">
+        <div class="chapter-header-section">
+          <span class="chapter-badge">Architecture</span>
+          <h2 class="chapter-title-main">Database Schema &amp; API Contract</h2>
+          <p class="tutorial-step-goal">Agree on the table columns and API response format before writing code.</p>
+        </div>
+        ${schemaHtml}
+        ${endpointsHtml}
+        <div class="chapter-divider">
+          <span class="divider-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+      </section>
+
+      ${(tutorial.steps || []).map((step) => renderStepSection(step, completed)).join("")}
+
+      ${challengesHtml}
+
+      <div class="course-footer-section tutorial-footer">
+        <p>Finished building ${escapeTutorialHtml(tutorial.title)}!</p>
+        <a href="${backHref}" class="tutorial-back-btn">← Return to ${escapeTutorialHtml(backLabel)} Course</a>
+      </div>
+    </div>
+  `;
+
+  // Bind step completion toggles
+  contentContainer.querySelectorAll(".tutorial-step-toggle[data-step-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const stepId = Number(btn.dataset.stepId);
+      const next = loadCompletedSteps(tutorial.tutorialId);
+      if (next.has(stepId)) next.delete(stepId);
+      else next.add(stepId);
+      saveCompletedSteps(tutorial.tutorialId, next);
+      updateProgressUI(tutorial.tutorialId, totalSteps, next);
+    });
+  });
+
+  // Bind copy buttons
+  contentContainer.querySelectorAll(".tutorial-copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const codeEl = btn.closest(".tutorial-code-block")?.querySelector("pre code");
+      if (!codeEl) return;
+      const text = codeEl.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "Copied!";
+        btn.classList.add("is-copied");
+      } catch {
+        // Fallback for non-HTTPS / file://
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        btn.textContent = "Copied!";
+        btn.classList.add("is-copied");
+      }
+      setTimeout(() => {
+        btn.textContent = "Copy";
+        btn.classList.remove("is-copied");
+      }, 1600);
+    });
+  });
+}
 
 
 /* --- components/landing.js --- */
@@ -1567,7 +2121,6 @@ window.lpThank = function (event) {
 };
 
 
-
 /* --- app.js --- */
 
 class App {
@@ -1684,7 +2237,7 @@ class App {
             const link = e.target.closest('a[href^="#"]');
             if (!link) return;
             const href = link.getAttribute('href');
-            if (href === '#home' || this.isCourseRoute(href) || this.isCategoryRoute(href)) return;
+            if (href === '#home' || this.isCourseRoute(href) || this.isCategoryRoute(href) || this.isTutorialRoute(href)) return;
             const target = document.querySelector(href);
             if (target) {
                 e.preventDefault();
@@ -1722,7 +2275,32 @@ class App {
         return false;
     }
 
+    isTutorialRoute(hash) {
+        const path = hash.replace('#', '');
+        const parts = path.split('/');
+        return parts.length === 4 &&
+               parts[2] === 'tutorial' &&
+               categories.some(c => c.id === parts[0]) &&
+               categories.some(c => c.courseIds.includes(parts[1]));
+    }
+
     updateActiveChapter() {
+        const tutorialAnchors = document.querySelectorAll('.tutorial-nav-anchor, .tutorial-step-section');
+        const tutorialLinks = document.querySelectorAll('.nav-tutorial-link[data-target]');
+        if (tutorialAnchors.length > 0 && tutorialLinks.length > 0) {
+            let currentTarget = tutorialAnchors[0].dataset.navTarget;
+            tutorialAnchors.forEach(section => {
+                const rect = section.getBoundingClientRect();
+                if (rect.top <= 180) {
+                    currentTarget = section.dataset.navTarget;
+                }
+            });
+            tutorialLinks.forEach(link => {
+                link.classList.toggle('active', link.dataset.target === currentTarget);
+            });
+            return;
+        }
+
         const sections = document.querySelectorAll('.chapter-section');
         const projectCards = document.querySelectorAll('.project-card[data-project-idx]');
         const navLinks = document.querySelectorAll('.nav-link[data-id]');
@@ -1794,15 +2372,18 @@ class App {
             landingView.classList.remove('hidden');
             syllabusView.classList.add('hidden');
             this.currentCourseId = null;
+            this.currentTutorialId = null;
             renderLandingPage();
             setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 0);
             return;
         }
 
-        // Parse route: could be "categoryId" or "categoryId/courseId"
+        // Parse route: "categoryId", "categoryId/courseId", or "categoryId/courseId/tutorial/tutorialId"
         const parts = path.split('/');
         const categoryId = parts[0];
-        const courseId = parts.length === 2 ? parts[1] : null;
+        const courseId = parts.length >= 2 ? parts[1] : null;
+        const isTutorial = parts.length === 4 && parts[2] === 'tutorial';
+        const tutorialId = isTutorial ? parts[3] : null;
         const cat = categories.find(c => c.id === categoryId);
 
         if (!cat) {
@@ -1811,14 +2392,26 @@ class App {
             return;
         }
 
-        if (courseId && cat.courseIds.includes(courseId)) {
+        if (isTutorial && courseId && cat.courseIds.includes(courseId) && tutorialId) {
+            // Project tutorial view (reuses #syllabus-view layout)
+            landingView.classList.add('hidden');
+            syllabusView.classList.remove('hidden');
+
+            if (this.currentTutorialId !== tutorialId || this.currentCourseId !== courseId) {
+                this.currentCourseId = courseId;
+                this.currentCategoryId = categoryId;
+                this.currentTutorialId = tutorialId;
+                await this.loadTutorialContent(categoryId, courseId, tutorialId);
+            }
+        } else if (courseId && cat.courseIds.includes(courseId)) {
             // Course syllabus view
             landingView.classList.add('hidden');
             syllabusView.classList.remove('hidden');
 
-            if (this.currentCourseId !== courseId) {
+            if (this.currentCourseId !== courseId || this.currentTutorialId) {
                 this.currentCourseId = courseId;
                 this.currentCategoryId = categoryId;
+                this.currentTutorialId = null;
                 await this.loadCourseContent(courseId, null, categoryId);
             }
         } else {
@@ -1826,6 +2419,7 @@ class App {
             landingView.classList.remove('hidden');
             syllabusView.classList.add('hidden');
             this.currentCourseId = null;
+            this.currentTutorialId = null;
             this.currentCategoryId = categoryId;
             renderCategoryPage(categoryId);
             setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 0);
@@ -1846,10 +2440,15 @@ class App {
             this.chapters = chapters;
             this.projects = projects;
 
+            const sidebarHeading = document.querySelector('#sidebar .sidebar-header h2');
+            if (sidebarHeading) sidebarHeading.textContent = 'Chapters';
+            const mobileTitle = document.getElementById('mobile-title');
+            if (mobileTitle) mobileTitle.textContent = 'Menu';
+
             const sidebarData = chapters.map(c => ({ id: c.chapterId, title: c.chapterTitle }));
             const activeId = scrollToChapterId || (chapters.length > 0 ? chapters[0].chapterId : null);
             renderSidebar(sidebarData, activeId, courseId, projects, categoryId);
-            renderChapterView(chapters, projects, courseId);
+            renderChapterView(chapters, projects, courseId, categoryId);
 
             if (scrollToChapterId) {
                 setTimeout(() => this.scrollToChapter(scrollToChapterId), 150);
@@ -1859,6 +2458,37 @@ class App {
         } catch (err) {
             console.error(err);
             contentArea.innerHTML = `<p class="error-message">Failed to load course content.</p>`;
+        }
+    }
+
+    async loadTutorialContent(categoryId, courseId, tutorialId) {
+        const contentArea = document.getElementById('content-area');
+        contentArea.innerHTML = `<div class="loading-state"><div class="loader"></div><p>Loading tutorial...</p></div>`;
+
+        try {
+            const tutorial = await loadTutorialData(tutorialId);
+            const sidebarHeading = document.querySelector('#sidebar .sidebar-header h2');
+            if (sidebarHeading) sidebarHeading.textContent = 'Tutorial';
+            renderTutorialSidebar(tutorial, categoryId, courseId);
+            renderTutorialView(tutorial, categoryId, courseId);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+            requestAnimationFrame(() => {
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            });
+        } catch (err) {
+            console.error(err);
+            const safe = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            contentArea.innerHTML = `
+                <div class="welcome-screen">
+                    <h2>Tutorial Not Found</h2>
+                    <p>Could not load tutorial <code>${safe(tutorialId)}</code>.</p>
+                    <p style="margin-top:1.25rem;">
+                        <a href="#${safe(categoryId)}/${safe(courseId)}" class="tutorial-back-btn">← Back to Course</a>
+                    </p>
+                </div>
+            `;
         }
     }
 

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Todo App — Ramascript Express + MySQL Starter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="app-header">
+        <span class="badge">Express + MySQL Project</span>
+        <h1>Todo App</h1>
+        <p class="subtitle">
+          Starter UI ready. Wire the API calls in <code>app.js</code> to make your todos persist in MySQL.
+        </p>
+      </header>
+
+      <section class="card">
+        <form id="todo-form" class="todo-form" autocomplete="off">
+          <label for="todo-input" class="sr-only">New todo title</label>
+          <input
+            type="text"
+            id="todo-input"
+            name="title"
+            placeholder="What needs to be done?"
+            maxlength="255"
+            required
+          />
+          <button type="submit" id="add-btn">Add Todo</button>
+        </form>
+
+        <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+        <div class="toolbar">
+          <div class="filters" role="tablist" aria-label="Filter todos">
+            <button type="button" class="filter-btn active" data-filter="all">All</button>
+            <button type="button" class="filter-btn" data-filter="active">Active</button>
+            <button type="button" class="filter-btn" data-filter="completed">Completed</button>
+          </div>
+          <span id="todo-count" class="todo-count">0 items left</span>
+        </div>
+
+        <ul id="todo-list" class="todo-list" aria-live="polite"></ul>
+
+        <div id="empty-state" class="empty-state">
+          <p><strong>No todos yet.</strong></p>
+          <p>Once your Express + MySQL API is connected in <code>app.js</code>, your tasks will appear here.</p>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <p>Ramascript Institute · Starter Code</p>
+      </footer>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

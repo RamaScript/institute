@@ -501,3 +501,713 @@
         align-items: flex-start;
     }
 }
+
+/* ── Course → Tutorial Banner & Project CTA ────────────── */
+.course-tutorial-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.5rem 1.75rem;
+    margin: 0.5rem 0 2.5rem;
+    background: var(--color-card-bg);
+    border: 1px solid rgba(255, 106, 0, 0.35);
+    border-radius: var(--radius-md);
+}
+
+.course-tutorial-banner-body h3 {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--color-text-primary);
+    margin: 0.15rem 0 0.35rem;
+    letter-spacing: -0.02em;
+}
+
+.course-tutorial-banner-body p {
+    font-size: 0.88rem;
+    color: var(--color-text-secondary);
+    line-height: 1.55;
+    max-width: 560px;
+}
+
+.project-card-actions {
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.tutorial-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--color-accent);
+    color: #fff;
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 700;
+    padding: 0.7rem 1.2rem;
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
+    border: 1px solid var(--color-accent);
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.tutorial-cta-btn:hover {
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+    transform: translateY(-1px);
+}
+
+.tutorial-cta-btn--sm {
+    font-size: 0.8rem;
+    padding: 0.5rem 0.9rem;
+}
+
+.tutorial-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    padding: 0.6rem 1.1rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    background: var(--color-card-bg);
+    color: var(--color-text-primary);
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 600;
+    transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.tutorial-back-btn:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+}
+
+/* ── Tutorial Detail Page ──────────────────────────────── */
+.tutorial-view,
+.tutorial-step-card,
+.tutorial-blueprint-card,
+.tutorial-info-card,
+.tutorial-starter-card,
+.tutorial-code-block,
+.tutorial-tree-box,
+.tutorial-table-wrap {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.tutorial-hero {
+    margin-bottom: 1.5rem;
+}
+
+.tutorial-meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.tutorial-meta-row .chapter-badge {
+    margin-bottom: 0;
+}
+
+.tutorial-difficulty-pill,
+.tutorial-time-pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.25rem 0.7rem;
+    border-radius: 100px;
+    border: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+    background: var(--color-card-bg);
+}
+
+.tutorial-difficulty-pill--beginner {
+    color: var(--color-success);
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.3);
+}
+
+.tutorial-difficulty-pill--intermediate {
+    color: var(--color-warning);
+    background: rgba(255, 176, 0, 0.12);
+    border-color: rgba(255, 176, 0, 0.3);
+}
+
+.tutorial-difficulty-pill--advanced {
+    color: var(--color-danger);
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.3);
+}
+
+.tutorial-main-title {
+    font-size: 2.15rem;
+    margin: 0.35rem 0 0.65rem;
+}
+
+.tutorial-subtitle {
+    font-size: 1rem;
+    color: var(--color-text-secondary);
+    line-height: 1.65;
+    max-width: 720px;
+}
+
+.tutorial-stack-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 1.1rem;
+}
+
+.tutorial-stack-pill {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    background: var(--color-card-bg);
+    border: 1px solid var(--color-border);
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+}
+
+.tutorial-progress-box {
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    background: var(--color-card-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.tutorial-progress-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    margin-bottom: 0.55rem;
+}
+
+.tutorial-progress-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--color-border);
+    overflow: hidden;
+}
+
+.tutorial-progress-fill {
+    height: 100%;
+    background: var(--color-accent-gradient);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+}
+
+.tutorial-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.tutorial-info-card:hover {
+    transform: none;
+}
+
+.tutorial-subsection-heading {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    margin-bottom: 0.75rem;
+}
+
+.tutorial-bullet-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.tutorial-bullet-list li {
+    position: relative;
+    padding-left: 1.15rem;
+    font-size: 0.86rem;
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+}
+
+.tutorial-bullet-list li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.58em;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-accent);
+}
+
+.tutorial-starter-card {
+    background: var(--color-card-bg);
+    border: 1px solid rgba(255, 106, 0, 0.35);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    margin-bottom: 2.5rem;
+}
+
+.tutorial-starter-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.tutorial-starter-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--color-text-primary);
+    letter-spacing: -0.02em;
+    margin-bottom: 0.35rem;
+}
+
+.tutorial-starter-desc {
+    font-size: 0.88rem;
+    color: var(--color-text-secondary);
+    max-width: 560px;
+    line-height: 1.55;
+}
+
+.tutorial-trees-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.25rem;
+}
+
+.tutorial-tree-box {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    overflow: hidden;
+}
+
+.tutorial-tree-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-text-tertiary);
+    padding: 0.5rem 0.85rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.tutorial-tree-box pre {
+    padding: 0.85rem;
+    margin: 0;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.76rem;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+}
+
+.tutorial-blueprint-card {
+    margin-bottom: 1rem;
+}
+
+.tutorial-blueprint-card:hover {
+    transform: none;
+}
+
+.tutorial-table-wrap {
+    overflow-x: auto;
+    width: 100%;
+}
+
+.tutorial-api-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+}
+
+.tutorial-api-table th,
+.tutorial-api-table td {
+    text-align: left;
+    padding: 0.7rem 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+}
+
+.tutorial-api-table th {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-tertiary);
+    font-weight: 700;
+}
+
+.tutorial-api-table td {
+    color: var(--color-text-secondary);
+}
+
+.tutorial-api-table tr:last-child td {
+    border-bottom: none;
+}
+
+.tutorial-api-table code,
+.tutorial-prose code,
+.tutorial-callout code,
+.tutorial-bullet-list code,
+.tutorial-challenge-list code,
+.tutorial-step-goal code,
+.tutorial-subtitle code {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.82em;
+    background: var(--color-accent-light);
+    color: var(--color-accent);
+    padding: 0.1rem 0.35rem;
+    border-radius: 5px;
+}
+
+.http-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.18rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+}
+
+.http-badge--get {
+    color: #10b981;
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.3);
+}
+
+.http-badge--post {
+    color: #3b82f6;
+    background: rgba(59, 130, 246, 0.12);
+    border-color: rgba(59, 130, 246, 0.3);
+}
+
+.http-badge--patch,
+.http-badge--put {
+    color: #f59e0b;
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.3);
+}
+
+.http-badge--delete {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.3);
+}
+
+.tutorial-step-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.tutorial-step-title {
+    font-size: 1.65rem;
+}
+
+.tutorial-step-goal {
+    margin-top: 0.45rem;
+    font-size: 0.92rem;
+    color: var(--color-text-secondary);
+    line-height: 1.55;
+}
+
+.tutorial-step-toggle {
+    flex-shrink: 0;
+    margin-top: 0.35rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background: var(--color-card-bg);
+    color: var(--color-text-secondary);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.tutorial-step-toggle:hover {
+    border-color: var(--color-success);
+    color: var(--color-success);
+}
+
+.tutorial-step-toggle.is-done {
+    color: #10b981;
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+.nav-tutorial-link.is-done .tutorial-step-pill {
+    background: var(--color-success);
+    color: #fff;
+}
+
+.tutorial-step-card:hover {
+    transform: none;
+}
+
+.tutorial-prose {
+    font-size: 0.92rem;
+    color: var(--color-text-secondary);
+    line-height: 1.68;
+    margin-bottom: 0.95rem;
+}
+
+.tutorial-code-block {
+    margin: 1rem 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    overflow: hidden;
+}
+
+.tutorial-code-block--cmd {
+    border-color: rgba(255, 106, 0, 0.25);
+}
+
+.tutorial-code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.85rem;
+    background: var(--color-card-bg);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.tutorial-code-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.tutorial-code-kind {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--color-accent);
+    background: var(--color-accent-light);
+    padding: 0.15rem 0.45rem;
+    border-radius: 5px;
+    flex-shrink: 0;
+}
+
+.tutorial-code-path {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.74rem;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tutorial-code-label {
+    font-size: 0.76rem;
+    color: var(--color-text-tertiary);
+    padding: 0.45rem 0.9rem 0;
+}
+
+.tutorial-code-block pre {
+    margin: 0;
+    padding: 0.9rem;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: var(--color-text-primary);
+}
+
+.tutorial-copy-btn {
+    flex-shrink: 0;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.22rem 0.6rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.tutorial-copy-btn:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+}
+
+.tutorial-copy-btn.is-copied {
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.1);
+}
+
+.tutorial-breakdown {
+    border-top: 1px solid var(--color-border);
+    background: var(--color-card-bg);
+    padding: 0.7rem 0.9rem 0.8rem;
+}
+
+.tutorial-breakdown-title {
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-accent);
+    margin-bottom: 0.5rem;
+}
+
+.tutorial-breakdown-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+}
+
+.tutorial-breakdown-list li {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.6rem;
+    font-size: 0.82rem;
+    line-height: 1.48;
+}
+
+.tutorial-breakdown-term {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 5px;
+    padding: 0.12rem 0.45rem;
+    white-space: nowrap;
+}
+
+.tutorial-breakdown-why {
+    color: var(--color-text-secondary);
+    min-width: 0;
+}
+
+.tutorial-breakdown-why code {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.84em;
+    background: var(--color-accent-light);
+    color: var(--color-accent);
+    padding: 0.06rem 0.3rem;
+    border-radius: 4px;
+}
+
+@media (max-width: 640px) {
+    .tutorial-breakdown-list li {
+        grid-template-columns: 1fr;
+        gap: 0.2rem;
+    }
+
+    .tutorial-breakdown-term {
+        width: fit-content;
+        max-width: 100%;
+        white-space: normal;
+    }
+}
+
+.tutorial-callout {
+    margin-top: 1rem;
+    padding: 0.9rem 1rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+}
+
+.tutorial-callout-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.4rem;
+}
+
+.tutorial-callout ul {
+    padding-left: 1.2rem;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.tutorial-callout--learned {
+    border-color: rgba(59, 130, 246, 0.28);
+    background: rgba(59, 130, 246, 0.06);
+}
+
+.tutorial-callout--learned .tutorial-callout-title {
+    color: #3b82f6;
+}
+
+.tutorial-callout--checkpoint {
+    border-color: rgba(16, 185, 129, 0.3);
+    background: rgba(16, 185, 129, 0.07);
+}
+
+.tutorial-callout--checkpoint .tutorial-callout-title {
+    color: #10b981;
+}
+
+.tutorial-callout--tip {
+    border-color: rgba(255, 176, 0, 0.32);
+    background: rgba(255, 176, 0, 0.07);
+}
+
+.tutorial-callout--tip .tutorial-callout-title {
+    color: #f59e0b;
+}
+
+.tutorial-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+@media (max-width: 768px) {
+    .course-tutorial-banner,
+    .tutorial-step-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .tutorial-info-grid,
+    .tutorial-trees-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tutorial-main-title {
+        font-size: 1.7rem;
+    }
+}

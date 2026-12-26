@@ -6,7 +6,7 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-export function renderChapterView(chapters, projects, courseId) {
+export function renderChapterView(chapters, projects, courseId, categoryId = null) {
   const contentContainer = document.getElementById("content-area");
 
   const chaptersHtml = chapters
@@ -52,11 +52,27 @@ export function renderChapterView(chapters, projects, courseId) {
     )
     .join("");
 
-  const projectsHtml = renderProjectsSection(projects, courseId);
+  const projectsHtml = renderProjectsSection(projects, courseId, categoryId);
+  const featuredTutorial = (projects || []).find((p) => p.tutorialId);
+  const tutorialBannerHtml = featuredTutorial && categoryId
+    ? `
+        <div class="course-tutorial-banner">
+            <div class="course-tutorial-banner-body">
+                <span class="chapter-badge">Hands-On Project Tutorial</span>
+                <h3>Build: ${escapeHtml(featuredTutorial.projectTitle)}</h3>
+                <p>Follow the step-by-step guided project, download the HTML/CSS/JS starter code, and build the complete backend with database integration.</p>
+            </div>
+            <a href="#${escapeHtml(categoryId)}/${escapeHtml(courseId)}/tutorial/${escapeHtml(featuredTutorial.tutorialId)}" class="tutorial-cta-btn">
+                Start Tutorial →
+            </a>
+        </div>
+    `
+    : "";
 
   const html = `
         <div class="continuous-view">
             ${chaptersHtml}
+            ${tutorialBannerHtml}
             ${projectsHtml}
             <div class="course-footer-section">
                 <p><svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="vertical-align:middle;margin-right:6px"><path d="M5 14l9-9M7 16l7-7M10 11l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="4" cy="4" r=".8" fill="currentColor"/><circle cx="14" cy="14" r=".8" fill="currentColor"/><circle cx="3" cy="10" r=".8" fill="currentColor"/><circle cx="12" cy="5" r=".8" fill="currentColor"/></svg> You've completed the ${getCourseTitle(courseId)} syllabus!</p>
@@ -100,7 +116,7 @@ function renderRelatedProjects(ids, allProjects) {
     `;
 }
 
-function renderProjectsSection(projects, courseId) {
+function renderProjectsSection(projects, courseId, categoryId = null) {
   if (!projects || projects.length === 0) return "";
 
   const grouped = {
@@ -128,7 +144,7 @@ function renderProjectsSection(projects, courseId) {
     items
       .map((p) => {
         const idx = globalIdx++;
-        return renderProjectCard(p, idx);
+        return renderProjectCard(p, idx, categoryId, courseId);
       })
       .join("");
 
@@ -164,9 +180,17 @@ function renderProjectsSection(projects, courseId) {
     `;
 }
 
-function renderProjectCard(project, idx) {
+function renderProjectCard(project, idx, categoryId = null, courseId = null) {
   const difficulty = project.difficulty || null;
   const cardClass = difficulty ? `project-card--${difficulty}` : "";
+  const tutorialLink =
+    project.tutorialId && categoryId && courseId
+      ? `<div class="project-card-actions">
+            <a href="#${escapeHtml(categoryId)}/${escapeHtml(courseId)}/tutorial/${escapeHtml(project.tutorialId)}" class="tutorial-cta-btn tutorial-cta-btn--sm">
+                Start Step-by-Step Tutorial →
+            </a>
+         </div>`
+      : "";
   return `
         <div class="project-card ${cardClass}" data-project-idx="${idx}" id="project-${project.projectId}">
             <div class="project-card-top">
@@ -177,6 +201,7 @@ function renderProjectCard(project, idx) {
             <ul class="project-features">
                 ${(project.features || []).map((f) => `<li>${escapeHtml(f)}</li>`).join("")}
             </ul>
+            ${tutorialLink}
         </div>
     `;
 }
